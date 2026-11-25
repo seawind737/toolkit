@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>高级时间戳转换与文件时间中心</title>
+    <title>高级时间戳转换中心</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
@@ -17,112 +17,315 @@
     <style type="text/tailwindcss">
         @layer utilities {
             .text-gradient { @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-teal-400 to-cyan-400; }
-            .btn { @apply px-3.5 py-2 rounded-xl transition-all duration-300 text-xs flex items-center justify-center gap-1.5 cursor-pointer font-medium active:scale-95; }
-            .btn-primary { @apply bg-primary text-white hover:bg-primary/80 shadow-lg shadow-blue-500/20; }
+            .btn { @apply px-3 py-1.5 rounded-xl transition-all duration-200 text-xs flex items-center justify-center gap-1.5 cursor-pointer font-medium active:scale-95 select-none; }
+            .btn-sm { @apply px-2.5 py-1 rounded-lg transition-all duration-200 text-[11px] flex items-center justify-center gap-1 cursor-pointer font-medium active:scale-95 select-none; }
+            .btn-primary { @apply bg-primary text-white hover:bg-primary/85 shadow-md shadow-blue-500/20; }
             .btn-danger { @apply bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25; }
             .btn-success { @apply bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30; }
             .btn-purple { @apply bg-purple-500/20 text-purple-400 border border-purple-500/30 hover:bg-purple-500/30; }
+            .btn-amber { @apply bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25; }
             .btn-outline { @apply border border-[var(--border)] hover:bg-[var(--card-sub)]; }
         }
-        html[data-theme="dark"] { --bg: #0f172a; --card: #1e293b; --card-sub: #334155; --border: #475569; --text-main: #e2e8f0; --text-sub: #94a3b8; --input-bg: #020617; }
-        html[data-theme="light"] { --bg: #f8fafc; --card: #ffffff; --card-sub: #e2e8f0; --border: #cbd5e1; --text-main: #111827; --text-sub: #64748b; --input-bg: #f1f5f9; }
-        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; transition: background-color 0.35s ease, color 0.35s ease; }
-        body::before { content:""; position:fixed; inset:0; z-index:-1; opacity:0.45; pointer-events:none; background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px); background-size:24px 24px; }
+        html[data-theme="dark"] {
+            --bg: #0f172a; --card: #1e293b; --card-sub: #334155;
+            --border: #475569; --text-main: #e2e8f0; --text-sub: #94a3b8;
+            --input-bg: #020617;
+        }
+        html[data-theme="light"] {
+            --bg: #f8fafc; --card: #ffffff; --card-sub: #e2e8f0;
+            --border: #cbd5e1; --text-main: #111827; --text-sub: #64748b;
+            --input-bg: #f1f5f9;
+        }
+        body { background-color: var(--bg); color: var(--text-main); min-height: 100vh; transition: background-color 0.3s ease, color 0.3s ease; }
+        body::before {
+            content: ""; position: fixed; inset: 0; z-index: -1; opacity: 0.45; pointer-events: none;
+            background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
         .nav-bar-bg { background-color: var(--card); border-color: var(--border); }
-        .tool-card { background-color: var(--card); border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.08); transition: all 0.3s ease; }
-        textarea, input, select { background-color: var(--input-bg); border: 1px solid var(--border); color: var(--text-main); font-family: Consolas, Menlo, monospace; transition: all 0.25s ease; }
-        textarea:focus, input:focus, select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        .tool-card {
+            background-color: var(--card); border: 1px solid var(--border);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+        }
 
-        /* 拖拽上传区域精细动效 */
-        .drop-zone { border: 2px dashed var(--border); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-        .drop-zone:hover, .drop-zone.dragover { border-color: #3b82f6; background-color: rgba(59, 130, 246, 0.06); transform: scale(1.008); box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
+        /* 优化后的分段式 Tab 样式 */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            padding: 6px;
+            border-radius: 16px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border);
+        }
+        .tab-btn {
+            position: relative;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--text-sub);
+            border: 1px solid transparent;
+            transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+        .tab-btn:hover {
+            color: var(--text-main);
+            background-color: rgba(148, 163, 184, 0.08);
+        }
+        .tab-btn.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, #3b82f6 0%, #0ea5e9 100%);
+            border-color: rgba(125, 211, 252, 0.45);
+            box-shadow: 0 6px 18px rgba(59, 130, 246, 0.28);
+        }
+        html[data-theme="light"] .tab-btn.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+        }
+
+        .tab-panel {
+            background-color: rgba(2, 6, 23, 0.35);
+            border: 1px solid var(--border);
+        }
+        html[data-theme="light"] .tab-panel {
+            background-color: #f8fafc;
+        }
+        textarea, input, select {
+            background-color: var(--input-bg); border: 1px solid var(--border);
+            color: var(--text-main); font-family: Consolas, Menlo, monospace;
+            transition: all 0.2s ease;
+        }
+        textarea:focus, input:focus, select:focus {
+            outline: none; border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        }
         .copy-btn-inline { cursor: pointer; opacity: 0.65; transition: all 0.2s; }
         .copy-btn-inline:hover { opacity: 1; color: #3b82f6; transform: scale(1.15); }
-
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-        .fade-in { animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
     </style>
 </head>
 <body class="flex flex-col">
-    <header class="nav-bar-bg sticky top-0 z-10 border-b">
+    <header class="nav-bar-bg sticky top-0 z-10 border-b backdrop-blur">
         <div class="container mx-auto px-4 py-3 flex items-center justify-between">
-            <a href="/toolkit/index.html" class="btn btn-outline flex items-center gap-2"><i class="fa-solid fa-arrow-left"></i><span>返回首页</span></a>
-            <h1 class="text-xl font-bold text-gradient"><i class="fa-solid fa-clock mr-2"></i>高级时间戳转换与文件时间中心</h1>
-            <button id="themeToggle" class="btn btn-outline" title="切换深浅主题"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+            <a href="/toolkit/index.html" class="btn btn-outline flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i><span>返回首页</span>
+            </a>
+            <h1 class="text-lg md:text-xl font-bold text-gradient">
+                <i class="fa-solid fa-clock mr-2"></i>高级时间戳转换中心
+            </h1>
+            <button id="themeToggle" class="btn btn-outline" title="切换深浅主题">
+                <i class="fa-solid fa-moon" id="themeIcon"></i>
+            </button>
         </div>
     </header>
 
-    <main class="container mx-auto px-4 py-8 max-w-6xl flex-grow space-y-6">
-        <div class="tool-card p-6 rounded-2xl space-y-6 fade-in">
-            
-            <!-- 操作按钮组 -->
-            <div class="flex flex-wrap gap-2">
-                <button class="btn btn-purple" id="btnNowTs"><i class="fa-solid fa-clock mr-1"></i>获取当前时间戳</button>
-                <button class="btn btn-purple" id="btnNowStr"><i class="fa-solid fa-calendar-days mr-1"></i>获取当前时间字符串</button>
-                <button class="btn btn-primary" id="btnTsToTime"><i class="fa-solid fa-arrow-right mr-1"></i>时间戳 → 时间</button>
-                <button class="btn btn-success" id="btnTimeToTs"><i class="fa-solid fa-arrow-left mr-1"></i>时间 → 时间戳</button>
-                <button class="btn btn-danger" id="btnClear"><i class="fa-solid fa-eraser mr-1"></i>清空</button>
+    <main class="container mx-auto px-4 py-6 max-w-5xl flex-grow space-y-5">
+        <div class="tool-card p-5 md:p-6 rounded-2xl space-y-5 fade-in">
+
+            <!-- Tab 导航栏 -->
+            <div class="tab-bar" role="tablist">
+                <button class="tab-btn active" data-tab="tab-ts" role="tab" aria-selected="true">
+                    <i class="fa-solid fa-hashtag"></i>
+                    <span>时间戳 → 时间字符串</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-date" role="tab" aria-selected="false">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>时间 / 年月日 → 时间戳</span>
+                </button>
             </div>
 
-            <!-- 输入与时区选择双栏 -->
-            <div class="grid md:grid-cols-2 gap-5">
-                <div class="flex flex-col space-y-2">
-                    <label class="text-xs font-bold text-[var(--text-sub)]">📥 输入（时间戳 / 时间字符串）</label>
-                    <input id="inputVal" class="p-2.5 rounded-xl text-xs" placeholder="10位秒 / 13位毫秒 或 yyyy-MM-dd HH:mm:ss" />
-                    <span class="text-[11px] text-[var(--text-sub)]">示例：1777000000 | 2026-10-31 21:22:00</span>
+            <!-- Tab 1：时间戳 → 时间字符串 -->
+            <div id="tab-ts" class="tab-panel p-4 md:p-5 rounded-2xl space-y-4 fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-bold text-blue-400">输入时间戳并转换为时间字符串</span>
+                        <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer select-none px-2.5 py-1 rounded-lg bg-[var(--input-bg)] border border-[var(--border)]">
+                            <input id="chk13Bit" type="checkbox" checked class="w-3.5 h-3.5 accent-blue-500 rounded cursor-pointer" />
+                            <span>13位毫秒时间戳（取消为10位秒）</span>
+                        </label>
+                    </div>
+                    <button class="btn-sm btn-purple" onclick="applyPreset('now', 'ts')">
+                        <i class="fa-solid fa-bolt"></i>此时此刻
+                    </button>
                 </div>
-                <div class="flex flex-col space-y-2">
-                    <label class="text-xs font-bold text-[var(--text-sub)]">🌍 目标时区</label>
-                    <select id="timezoneSelect" class="p-2.5 rounded-xl text-xs">
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input id="tsInput" class="flex-1 p-2.5 rounded-xl text-xs" placeholder="默认13位毫秒如 1777000000123；取消勾选为10位秒如 1777000000" />
+                    <button class="btn btn-primary px-5" id="btnTsToTime">
+                        <i class="fa-solid fa-arrow-right"></i>转换字符串
+                    </button>
+                </div>
+
+                <!-- 快捷日期锚点 + 偏移 -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span class="text-[11px] text-[var(--text-sub)] mr-1">快捷时间：</span>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('todayStart', 'ts')"><i class="fa-solid fa-sun"></i>今日 00:00:00</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('todayEnd', 'ts')"><i class="fa-solid fa-moon"></i>今日 23:59:59</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('monthStart', 'ts')">本月初</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('monthEnd', 'ts')">本月末</button>
+                    <span class="text-[var(--border)] mx-1">|</span>
+                    <button class="btn-sm btn-outline" onclick="shiftTs(-86400)">-1天</button>
+                    <button class="btn-sm btn-outline" onclick="shiftTs(86400)">+1天</button>
+                    <button class="btn-sm btn-outline" onclick="shiftTs(-3600)">-1小时</button>
+                    <button class="btn-sm btn-outline" onclick="shiftTs(3600)">+1小时</button>
+                </div>
+            </div>
+
+            <!-- Tab 2：时间 / 年月日 → 时间戳 -->
+            <div id="tab-date" class="tab-panel p-4 md:p-5 rounded-2xl space-y-4 hidden fade-in">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-400">输入时间字符串（yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd）或通过下方年月日拼装</span>
+                    <button class="btn-sm btn-purple" onclick="applyPreset('now', 'date')">
+                        <i class="fa-solid fa-bolt"></i>此时此刻
+                    </button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input id="dateInput" class="flex-1 p-2.5 rounded-xl text-xs" placeholder="例如：2026-11-22 00:00:00 或 2026-11-22" />
+                    <button class="btn btn-success px-5" id="btnTimeToTs">
+                        <i class="fa-solid fa-hashtag"></i>生成时间戳
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] text-[var(--text-sub)] mr-1">快捷时间：</span>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('todayStart', 'date')"><i class="fa-solid fa-sun"></i>今日 00:00:00</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('todayEnd', 'date')"><i class="fa-solid fa-moon"></i>今日 23:59:59</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('monthStart', 'date')">本月初</button>
+                    <button class="btn-sm btn-outline" onclick="applyPreset('monthEnd', 'date')">本月末</button>
+                </div>
+
+                <!-- 年 / 月 / 日 / 时 / 分 / 秒 快捷拼装 -->
+                <div class="bg-[var(--input-bg)] p-3.5 rounded-xl border border-[var(--border)] space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-[var(--text-sub)]">年 / 月 / 日 / 时 / 分 / 秒 快捷拼装</span>
+                        <button class="btn-sm btn-amber" id="btnApplyYmdHms">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>应用并转换
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px]">
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">年</span>
+                            <input id="partYear" type="number" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="2026" />
+                        </div>
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">月</span>
+                            <input id="partMonth" type="number" min="1" max="12" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="11" />
+                        </div>
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">日</span>
+                            <input id="partDay" type="number" min="1" max="31" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="25" />
+                        </div>
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">时</span>
+                            <input id="partHour" type="number" min="0" max="23" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="00" />
+                        </div>
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">分</span>
+                            <input id="partMinute" type="number" min="0" max="59" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="00" />
+                        </div>
+                        <div>
+                            <span class="block text-[var(--text-sub)] mb-1">秒</span>
+                            <input id="partSecond" type="number" min="0" max="59" class="w-full px-2 py-1.5 rounded-lg text-xs" placeholder="00" />
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button class="btn-sm btn-outline" onclick="setTimePart(0, 0, 0)">设为 00:00:00</button>
+                        <button class="btn-sm btn-outline" onclick="setTimePart(12, 0, 0)">设为 12:00:00</button>
+                        <button class="btn-sm btn-outline" onclick="setTimePart(23, 59, 59)">设为 23:59:59</button>
+                        <button class="btn-sm btn-outline" onclick="shiftDayPart(-1)">前一天</button>
+                        <button class="btn-sm btn-outline" onclick="shiftDayPart(1)">后一天</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 转换结果详情上方工具栏：目标时区 + 清空 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="text-xs font-bold text-[var(--text-sub)]">
+                        <i class="fa-solid fa-list-check text-cyan-400 mr-1"></i>转换结果详情
+                    </label>
+                    <span class="text-[var(--border)]">|</span>
+                    <span class="text-xs text-[var(--text-sub)]">
+                        <i class="fa-solid fa-earth-asia text-blue-400 mr-1"></i>时区：
+                    </span>
+                    <select id="timezoneSelect" class="px-2.5 py-1 rounded-xl text-xs">
                         <option value="Asia/Shanghai">Asia/Shanghai (上海 UTC+8)</option>
-                        <option value="UTC">UTC (零时区)</option>
-                        <option value="America/New_York">America/New_York (纽约 UTC-4/-5)</option>
-                        <option value="Europe/London">Europe/London (伦敦 UTC+0/+1)</option>
+                        <option value="UTC">UTC (零时区 +00:00)</option>
+                        <option value="America/New_York">America/New_York (纽约)</option>
+                        <option value="America/Los_Angeles">America/Los_Angeles (洛杉矶)</option>
+                        <option value="Europe/London">Europe/London (伦敦)</option>
+                        <option value="Europe/Paris">Europe/Paris (巴黎)</option>
                         <option value="Asia/Tokyo">Asia/Tokyo (东京 UTC+9)</option>
                         <option value="Asia/Singapore">Asia/Singapore (新加坡 UTC+8)</option>
-                        <option value="Europe/Paris">Europe/Paris (巴黎 UTC+1/+2)</option>
-                        <option value="America/Los_Angeles">America/Los_Angeles (洛杉矶 UTC-7/-8)</option>
                     </select>
-                    <span class="text-[11px] text-[var(--text-sub)]">切换时区后可重新点击转换按钮刷新</span>
                 </div>
-            </div>
 
-            <!-- 独立增强：文件拖拽上传获取文件修改时间戳 -->
-            <div class="space-y-3 pt-2">
-                <label class="text-xs font-bold text-[var(--text-sub)] flex items-center gap-1.5">
-                    <i class="fa-solid fa-cloud-arrow-up text-blue-400"></i>本地文件拖拽上传（自动提取修改时间戳）
-                </label>
-                <div id="dropZone" class="drop-zone p-6 rounded-2xl flex flex-col items-center justify-center text-center cursor-pointer bg-[var(--input-bg)]">
-                    <i class="fa-solid fa-file-circle-check text-3xl text-blue-400 mb-2 animate-bounce"></i>
-                    <p class="text-xs font-bold mb-1">点击选择本地文件 或 将文件拖拽到此处</p>
-                    <p class="text-[10px] text-[var(--text-sub)]">自动读取文件最后修改时间 (Last Modified) 并换算为时间戳</p>
-                    <input id="fileInput" type="file" class="hidden">
+                <div class="flex items-center gap-2">
+                    <button id="btnExportJson" class="btn-sm btn-outline hidden">
+                        <i class="fa-solid fa-file-export"></i>导出 JSON
+                    </button>
+                    <button class="btn-sm btn-danger" id="btnClearAll">
+                        <i class="fa-solid fa-eraser"></i>清空
+                    </button>
                 </div>
             </div>
 
             <!-- 转换结果详情面板 -->
-            <div class="space-y-3">
-                <div class="flex justify-between items-center">
-                    <label class="text-xs font-bold text-[var(--text-sub)]">📋 转换结果详情（点击图标一键复制）</label>
-                    <button id="btnExportJson" class="btn btn-outline text-[10px] py-1 px-2.5 hidden"><i class="fa-solid fa-file-export mr-1"></i>导出报告 JSON</button>
+            <div class="bg-[var(--card-sub)] p-4 rounded-xl text-xs space-y-2.5 border border-[var(--border)] font-mono">
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">目标时区时间 (Timezone)：</span>
+                    <span id="tzTime" class="text-purple-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="tzTime" title="复制"></i>
                 </div>
-                <div class="bg-[var(--card-sub)] p-4 rounded-xl text-xs space-y-2.5 border border-[var(--border)] font-mono">
-                    <div class="flex justify-between items-center"><span class="text-[var(--text-sub)]">秒级时间戳 (Seconds)：</span><span id="secTs" class="text-cyan-300">-</span><i class="fa-solid fa-copy copy-btn-inline" data-target="secTs" title="复制"></i></div>
-                    <div class="flex justify-between items-center"><span class="text-[var(--text-sub)]">毫秒级时间戳 (Milliseconds)：</span><span id="msTs" class="text-cyan-300">-</span><i class="fa-solid fa-copy copy-btn-inline" data-target="msTs" title="复制"></i></div>
-                    <div class="flex justify-between items-center"><span class="text-[var(--text-sub)]">本地系统时间 (Local)：</span><span id="localTime" class="text-emerald-300">-</span><i class="fa-solid fa-copy copy-btn-inline" data-target="localTime" title="复制"></i></div>
-                    <div class="flex justify-between items-center"><span class="text-[var(--text-sub)]">UTC 世界协调时：</span><span id="utcTime" class="text-amber-300">-</span><i class="fa-solid fa-copy copy-btn-inline" data-target="utcTime" title="复制"></i></div>
-                    <div class="flex justify-between items-center"><span class="text-[var(--text-sub)]">目标时区时间 (Timezone)：</span><span id="tzTime" class="text-purple-300">-</span><i class="fa-solid fa-copy copy-btn-inline" data-target="tzTime" title="复制"></i></div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">13位毫秒时间戳 (Milliseconds)：</span>
+                    <span id="msTs" class="text-cyan-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="msTs" title="复制"></i>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">10位秒级时间戳 (Seconds)：</span>
+                    <span id="secTs" class="text-cyan-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="secTs" title="复制"></i>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">本地系统时间 (Local)：</span>
+                    <span id="localTime" class="text-emerald-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="localTime" title="复制"></i>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">UTC 世界协调时：</span>
+                    <span id="utcTime" class="text-amber-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="utcTime" title="复制"></i>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">ISO 8601 (UTC)：</span>
+                    <span id="isoTime" class="text-sky-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="isoTime" title="复制"></i>
+                </div>
+                <div class="flex justify-between items-center gap-2">
+                    <span class="text-[var(--text-sub)] shrink-0">星期与相对当前：</span>
+                    <span id="extraInfo" class="text-pink-300 truncate">-</span>
+                    <i class="fa-solid fa-copy copy-btn-inline shrink-0" data-target="extraInfo" title="复制"></i>
                 </div>
             </div>
 
-            <!-- 状态信息提示框 -->
+            <!-- 状态提示 -->
             <div id="msgBox" class="p-3 rounded-xl bg-[var(--card-sub)] text-xs text-[var(--text-sub)] border border-[var(--border)]">
-                💡 <b>提示</b>：支持时间戳互转、全球多时区适配及本地文件拖拽上传获取修改时间戳。
+                💡 <b>提示</b>：勾选「13位毫秒时间戳」按毫秒解析，取消勾选按 10 位秒解析；切换上方时区会实时刷新转换详情。
             </div>
         </div>
     </main>
 
-    <footer class="nav-bar-bg border-t py-6 mt-10">
+    <footer class="nav-bar-bg border-t py-5 mt-10">
         <div class="container mx-auto px-4 text-center text-[var(--text-sub)] text-sm">
             <p>悟已往之不谏，知来者之可追</p>
             <p class="mt-1">© 2026 开发者工具箱 | 时间戳转换中心</p>
@@ -130,7 +333,7 @@
     </footer>
 
     <script>
-        function initTheme(){
+        function initTheme() {
             const t = localStorage.getItem("toolTheme") || "dark";
             document.documentElement.setAttribute("data-theme", t);
             document.getElementById("themeIcon").className = t === "dark" ? "fa-solid fa-moon" : "fa-solid fa-sun";
@@ -141,171 +344,405 @@
             document.documentElement.setAttribute("data-theme", n);
             localStorage.setItem("toolTheme", n);
             document.getElementById("themeIcon").className = n === "dark" ? "fa-solid fa-moon" : "fa-solid fa-sun";
-        }
+        };
         initTheme();
 
-        const inputDom = document.getElementById('inputVal');
+        // Tab 切换逻辑
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+        tabBtns.forEach(btn => {
+            btn.onclick = () => {
+                const targetId = btn.getAttribute('data-tab');
+                tabBtns.forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                tabPanels.forEach(panel => {
+                    panel.classList.toggle('hidden', panel.id !== targetId);
+                });
+            };
+        });
+
+        const chk13Bit = document.getElementById('chk13Bit');
+        const tsInput = document.getElementById('tsInput');
+        const dateInput = document.getElementById('dateInput');
+        const timezoneSelect = document.getElementById('timezoneSelect');
         const msgBox = document.getElementById('msgBox');
-        const secTsEl = document.getElementById('secTs');
+
+        const tzTimeEl = document.getElementById('tzTime');
         const msTsEl = document.getElementById('msTs');
+        const secTsEl = document.getElementById('secTs');
         const localTimeEl = document.getElementById('localTime');
         const utcTimeEl = document.getElementById('utcTime');
-        const tzTimeEl = document.getElementById('tzTime');
-        const timezoneSelect = document.getElementById('timezoneSelect');
+        const isoTimeEl = document.getElementById('isoTime');
+        const extraInfoEl = document.getElementById('extraInfo');
         const btnExportJson = document.getElementById('btnExportJson');
 
-        let lastResultData = null;
+        const partYear = document.getElementById('partYear');
+        const partMonth = document.getElementById('partMonth');
+        const partDay = document.getElementById('partDay');
+        const partHour = document.getElementById('partHour');
+        const partMinute = document.getElementById('partMinute');
+        const partSecond = document.getElementById('partSecond');
 
-        function setMsg(txt, err=false){
-            msgBox.innerHTML = err ? `<span class="text-red-400">${txt}</span>` : `<span class="text-emerald-400">${txt}</span>`;
+        let lastResultMs = null;
+
+        function setMsg(txt, err = false) {
+            msgBox.innerHTML = err
+                ? `<span class="text-red-400">${txt}</span>`
+                : `<span class="text-emerald-400">${txt}</span>`;
         }
 
-        function formatDate(d){
-            const year = d.getFullYear();
-            const mon = String(d.getMonth()+1).padStart(2,'0');
-            const day = String(d.getDate()).padStart(2,'0');
-            const h = String(d.getHours()).padStart(2,'0');
-            const m = String(d.getMinutes()).padStart(2,'0');
-            const s = String(d.getSeconds()).padStart(2,'0');
-            return `${year}-${mon}-${day} ${h}:${m}:${s}`;
+        function pad2(n) {
+            return String(n).padStart(2, '0');
         }
 
-        function formatUtcDate(d){
-            const year = d.getUTCFullYear();
-            const mon = String(d.getUTCMonth()+1).padStart(2,'0');
-            const day = String(d.getUTCDate()).padStart(2,'0');
-            const h = String(d.getUTCHours()).padStart(2,'0');
-            const m = String(d.getUTCMinutes()).padStart(2,'0');
-            const s = String(d.getUTCSeconds()).padStart(2,'0');
-            return `${year}-${mon}-${day} ${h}:${m}:${s} UTC`;
+        function formatTsByMode(ms) {
+            return chk13Bit.checked ? String(Math.round(ms)) : String(Math.floor(ms / 1000));
         }
 
-        function formatTimezoneDate(timestampMs, tzName){
-            const opt = {
+        function formatLocalDate(d) {
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+        }
+
+        function formatUtcDate(d) {
+            return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`;
+        }
+
+        function getPartsInTz(timestampMs, tzName) {
+            const formatter = new Intl.DateTimeFormat('en-CA', {
                 timeZone: tzName,
-                year:'numeric', month:'2-digit', day:'2-digit',
-                hour:'2-digit', minute:'2-digit', second:'2-digit',
-                hour12:false
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            const parts = formatter.formatToParts(new Date(timestampMs));
+            const map = {};
+            for (const p of parts) {
+                if (p.type !== 'literal') map[p.type] = p.value;
+            }
+            const hour = map.hour === '24' ? '00' : map.hour;
+            return {
+                year: map.year,
+                month: map.month,
+                day: map.day,
+                hour,
+                minute: map.minute,
+                second: map.second,
+                formatted: `${map.year}-${map.month}-${map.day} ${hour}:${map.minute}:${map.second}`
             };
-            return new Intl.DateTimeFormat('zh-CN', opt).format(new Date(timestampMs));
         }
 
-        function displayResults(ms){
-            const d = new Date(ms);
-            if(isNaN(d.getTime())){ setMsg("❌ 时间数值非法", true); return; }
+        function getTimezoneOffsetMinutes(timestampMs, tzName) {
+            const d = new Date(timestampMs);
+            const tzParts = getPartsInTz(timestampMs, tzName);
+            const asUtcMs = Date.UTC(
+                Number(tzParts.year),
+                Number(tzParts.month) - 1,
+                Number(tzParts.day),
+                Number(tzParts.hour),
+                Number(tzParts.minute),
+                Number(tzParts.second)
+            );
+            return Math.round((asUtcMs - (timestampMs - d.getMilliseconds())) / 60000);
+        }
 
+        function zonedPartsToMs(y, m, d, h = 0, min = 0, s = 0, tzName = 'Asia/Shanghai') {
+            if (tzName === 'UTC') {
+                return Date.UTC(y, m - 1, d, h, min, s);
+            }
+            const roughUtcMs = Date.UTC(y, m - 1, d, h, min, s);
+            const offsetMin = getTimezoneOffsetMinutes(roughUtcMs, tzName);
+            let actualMs = roughUtcMs - offsetMin * 60000;
+            const offsetMin2 = getTimezoneOffsetMinutes(actualMs, tzName);
+            if (offsetMin2 !== offsetMin) {
+                actualMs = roughUtcMs - offsetMin2 * 60000;
+            }
+            return actualMs;
+        }
+
+        function parseDateStrInTz(rawStr, tzName) {
+            const s = rawStr.trim();
+            if (!s) return null;
+
+            const match = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?(?:Z|[+-]\d{2}:?\d{2})?$/i);
+            if (match) {
+                const y = Number(match[1]);
+                const m = Number(match[2]);
+                const d = Number(match[3]);
+                const h = match[4] !== undefined ? Number(match[4]) : 0;
+                const min = match[5] !== undefined ? Number(match[5]) : 0;
+                const sec = match[6] !== undefined ? Number(match[6]) : 0;
+
+                if (m < 1 || m > 12 || d < 1 || d > 31 || h < 0 || h > 23 || min < 0 || min > 59 || sec < 0 || sec > 59) {
+                    return null;
+                }
+
+                if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+                    const parsed = new Date(s);
+                    return isNaN(parsed.getTime()) ? null : parsed.getTime();
+                }
+
+                return zonedPartsToMs(y, m, d, h, min, sec, tzName);
+            }
+
+            const fallback = new Date(s);
+            return isNaN(fallback.getTime()) ? null : fallback.getTime();
+        }
+
+        function syncPartsFromMs(ms, tzName) {
+            const p = getPartsInTz(ms, tzName);
+            partYear.value = p.year;
+            partMonth.value = p.month;
+            partDay.value = p.day;
+            partHour.value = p.hour;
+            partMinute.value = p.minute;
+            partSecond.value = p.second;
+        }
+
+        function formatRelative(ms) {
+            const diffSec = Math.round((Date.now() - ms) / 1000);
+            const absSec = Math.abs(diffSec);
+            const suffix = diffSec >= 0 ? '前' : '后';
+            if (absSec < 60) return `${absSec} 秒${suffix}`;
+            if (absSec < 3600) return `${Math.floor(absSec / 60)} 分 ${absSec % 60} 秒${suffix}`;
+            if (absSec < 86400) return `${Math.floor(absSec / 3600)} 小时 ${Math.floor((absSec % 3600) / 60)} 分${suffix}`;
+            const days = Math.floor(absSec / 86400);
+            const hours = Math.floor((absSec % 86400) / 3600);
+            return `${days} 天 ${hours} 小时${suffix}`;
+        }
+
+        function displayResults(ms, options = {}) {
+            const d = new Date(ms);
+            if (isNaN(d.getTime())) {
+                setMsg("❌ 时间数值非法", true);
+                return;
+            }
+
+            lastResultMs = ms;
             const sec = Math.floor(ms / 1000);
             const tz = timezoneSelect.value;
-            const localStr = formatDate(d);
+            const tzParts = getPartsInTz(ms, tz);
+            const localStr = formatLocalDate(d);
             const utcStr = formatUtcDate(d);
-            const tzStr = formatTimezoneDate(ms, tz) + ` (${tz})`;
+            const tzStr = `${tzParts.formatted} (${tz})`;
+            const isoStr = d.toISOString();
+            const weekNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const weekStr = weekNames[d.getDay()];
+            const extraStr = `${weekStr} · 相对现在约 ${formatRelative(ms)}`;
 
-            secTsEl.innerText = sec;
+            tzTimeEl.innerText = tzStr;
             msTsEl.innerText = ms;
+            secTsEl.innerText = sec;
             localTimeEl.innerText = localStr;
             utcTimeEl.innerText = utcStr;
-            tzTimeEl.innerText = tzStr;
+            isoTimeEl.innerText = isoStr;
+            extraInfoEl.innerText = extraStr;
 
-            lastResultData = {
-                seconds: sec,
-                milliseconds: ms,
-                localTime: localStr,
-                utcTime: utcStr,
-                timezone: tz,
-                timezoneTime: tzStr
-            };
+            if (options.updateTsInput) tsInput.value = formatTsByMode(ms);
+            if (options.updateDateInput) dateInput.value = tzParts.formatted;
+            if (options.updateParts !== false) syncPartsFromMs(ms, tz);
+
             btnExportJson.classList.remove('hidden');
         }
 
-        document.getElementById('btnNowTs').onclick = () => {
-            const now = Date.now();
-            inputDom.value = String(Math.floor(now / 1000));
-            displayResults(now);
-            setMsg("✅ 已获取当前系统时间戳");
-        };
-
-        document.getElementById('btnNowStr').onclick = () => {
-            const now = Date.now();
-            inputDom.value = formatDate(new Date(now));
-            displayResults(now);
-            setMsg("✅ 已获取当前系统时间字符串");
-        };
-
+        // 时间戳 → 时间字符串（严格遵循 13位 / 10位 checkbox）
         document.getElementById('btnTsToTime').onclick = () => {
-            const raw = inputDom.value.trim();
-            if(!raw){ setMsg("⚠️ 请输入时间戳！", true); return; }
-            let num = Number(raw);
-            if(isNaN(num)){ setMsg("⚠️ 输入的不是有效数字！", true); return; }
-            let ms = raw.length === 10 ? num * 1000 : num;
-            displayResults(ms);
-            setMsg("✅ 时间戳解析成功");
+            const raw = tsInput.value.trim();
+            if (!raw) { setMsg("⚠️ 请输入时间戳！", true); return; }
+            const num = Number(raw);
+            if (isNaN(num) || !isFinite(num)) { setMsg("⚠️ 输入的不是有效数字！", true); return; }
+            const ms = chk13Bit.checked ? Math.round(num) : Math.round(num * 1000);
+            displayResults(ms, { updateDateInput: true });
+            setMsg(`✅ 已按${chk13Bit.checked ? '13位毫秒' : '10位秒'}时间戳转换成功`);
         };
 
+        // 勾选状态切换时，若输入框有值则自动按新模式格式化
+        chk13Bit.onchange = () => {
+            const raw = tsInput.value.trim();
+            if (raw && !isNaN(Number(raw))) {
+                const n = Number(raw);
+                const prevWas13 = !chk13Bit.checked; // 切换前的状态
+                const ms = prevWas13 ? Math.round(n) : Math.round(n * 1000);
+                tsInput.value = formatTsByMode(ms);
+                displayResults(ms, { updateDateInput: true });
+            }
+            setMsg(`🔁 已切换为${chk13Bit.checked ? '13位毫秒时间戳' : '10位秒级时间戳'}模式`);
+        };
+
+        // 时间字符串 → 时间戳
         document.getElementById('btnTimeToTs').onclick = () => {
-            const raw = inputDom.value.trim();
-            if(!raw){ setMsg("⚠️ 请输入时间字符串！", true); return; }
-            const d = new Date(raw);
-            if(isNaN(d.getTime())){ setMsg("❌ 时间格式错误，请使用 yyyy-MM-dd HH:mm:ss", true); return; }
-            displayResults(d.getTime());
-            setMsg("✅ 时间转时间戳成功");
+            const raw = dateInput.value.trim();
+            if (!raw) { setMsg("⚠️ 请输入时间字符串！", true); return; }
+            const ms = parseDateStrInTz(raw, timezoneSelect.value);
+            if (ms === null) { setMsg("❌ 时间格式错误，请使用 yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd", true); return; }
+            displayResults(ms, { updateTsInput: true });
+            setMsg("✅ 时间 → 时间戳转换成功");
         };
 
-        // 独立文件拖拽上传获取修改时间戳
-        const dropZone = document.getElementById('dropZone');
-        const fileInput = document.getElementById('fileInput');
-
-        dropZone.onclick = () => fileInput.click();
-        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('dragover'); };
-        dropZone.ondragleave = () => dropZone.classList.remove('dragover');
-        dropZone.ondrop = (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('dragover');
-            if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        // 快捷偏移（秒）
+        window.shiftTs = (deltaSec) => {
+            const raw = tsInput.value.trim();
+            let baseMs = Date.now();
+            if (raw && !isNaN(Number(raw))) {
+                const n = Number(raw);
+                baseMs = chk13Bit.checked ? Math.round(n) : Math.round(n * 1000);
+            }
+            const nextMs = baseMs + deltaSec * 1000;
+            displayResults(nextMs, { updateTsInput: true, updateDateInput: true });
+            setMsg(`✅ 已偏移 ${deltaSec > 0 ? '+' + deltaSec : deltaSec} 秒`);
         };
-        fileInput.onchange = (e) => { if(e.target.files.length) handleFile(e.target.files[0]); };
 
-        function handleFile(file){
-            const modTime = file.lastModified; // 毫秒级时间戳
-            inputDom.value = String(Math.floor(modTime / 1000));
-            displayResults(modTime);
-            setMsg(`✅ 成功提取文件 [${file.name}] 修改时间戳`);
-        }
+        // 年月日时分秒拼装与快捷操作
+        document.getElementById('btnApplyYmdHms').onclick = () => {
+            const nowP = getPartsInTz(Date.now(), timezoneSelect.value);
+            const y = Number(partYear.value || nowP.year);
+            const m = Number(partMonth.value || nowP.month);
+            const d = Number(partDay.value || nowP.day);
+            const h = Number(partHour.value || 0);
+            const min = Number(partMinute.value || 0);
+            const s = Number(partSecond.value || 0);
 
-        document.getElementById('btnClear').onclick = () => {
-            inputDom.value = "";
-            secTsEl.innerText = "-";
+            const formatted = `${y}-${pad2(m)}-${pad2(d)} ${pad2(h)}:${pad2(min)}:${pad2(s)}`;
+            dateInput.value = formatted;
+            const ms = parseDateStrInTz(formatted, timezoneSelect.value);
+            if (ms !== null) {
+                displayResults(ms, { updateTsInput: true });
+                setMsg(`✅ 已应用时间：${formatted}`);
+            } else {
+                setMsg("❌ 年月日时分秒数值超出合法范围", true);
+            }
+        };
+
+        window.setTimePart = (h, min, s) => {
+            partHour.value = pad2(h);
+            partMinute.value = pad2(min);
+            partSecond.value = pad2(s);
+            document.getElementById('btnApplyYmdHms').click();
+        };
+
+        window.shiftDayPart = (deltaDays) => {
+            const nowP = getPartsInTz(Date.now(), timezoneSelect.value);
+            const y = Number(partYear.value || nowP.year);
+            const m = Number(partMonth.value || nowP.month);
+            const d = Number(partDay.value || nowP.day);
+            const h = Number(partHour.value || 0);
+            const min = Number(partMinute.value || 0);
+            const s = Number(partSecond.value || 0);
+
+            const curMs = zonedPartsToMs(y, m, d, h, min, s, timezoneSelect.value);
+            const nextMs = curMs + deltaDays * 86400 * 1000;
+            const nextP = getPartsInTz(nextMs, timezoneSelect.value);
+            dateInput.value = nextP.formatted;
+            displayResults(nextMs, { updateTsInput: true });
+            setMsg(`✅ 已调整 ${deltaDays > 0 ? '+' + deltaDays : deltaDays} 天`);
+        };
+
+        // 预设时间锚点（此时此刻、今日00:00:00、今日23:59:59、本月初、本月末）
+        window.applyPreset = (type, sourceTab) => {
+            const tz = timezoneSelect.value;
+            const p = getPartsInTz(Date.now(), tz);
+            const y = Number(p.year);
+            const m = Number(p.month);
+            const d = Number(p.day);
+            let ms;
+            let label;
+
+            if (type === 'now') {
+                ms = Date.now();
+                label = '此时此刻';
+            } else if (type === 'todayStart') {
+                ms = zonedPartsToMs(y, m, d, 0, 0, 0, tz);
+                label = '今日 00:00:00';
+            } else if (type === 'todayEnd') {
+                ms = zonedPartsToMs(y, m, d, 23, 59, 59, tz);
+                label = '今日 23:59:59';
+            } else if (type === 'monthStart') {
+                ms = zonedPartsToMs(y, m, 1, 0, 0, 0, tz);
+                label = '本月初';
+            } else if (type === 'monthEnd') {
+                const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+                ms = zonedPartsToMs(y, m, lastDay, 23, 59, 59, tz);
+                label = '本月末';
+            }
+
+            displayResults(ms, {
+                updateTsInput: sourceTab === 'ts' || true,
+                updateDateInput: sourceTab === 'date' || true
+            });
+            setMsg(`✅ 已填入并转换：${label}`);
+        };
+
+        // 切换时区：实时刷新转换详情
+        timezoneSelect.onchange = () => {
+            if (lastResultMs !== null) {
+                displayResults(lastResultMs, { updateDateInput: true });
+                setMsg(`🌍 时区已切换为 [${timezoneSelect.value}]，转换详情已更新`);
+            } else {
+                setMsg(`🌍 目标时区已切换为 [${timezoneSelect.value}]`);
+            }
+        };
+
+        // 清空
+        document.getElementById('btnClearAll').onclick = () => {
+            tsInput.value = "";
+            dateInput.value = "";
+            partYear.value = "";
+            partMonth.value = "";
+            partDay.value = "";
+            partHour.value = "";
+            partMinute.value = "";
+            partSecond.value = "";
+            tzTimeEl.innerText = "-";
             msTsEl.innerText = "-";
+            secTsEl.innerText = "-";
             localTimeEl.innerText = "-";
             utcTimeEl.innerText = "-";
-            tzTimeEl.innerText = "-";
-            lastResultData = null;
+            isoTimeEl.innerText = "-";
+            extraInfoEl.innerText = "-";
+            lastResultMs = null;
             btnExportJson.classList.add('hidden');
-            setMsg("已清空");
+            setMsg("已清空所有输入与结果");
         };
 
+        // 导出 JSON
         btnExportJson.onclick = () => {
-            if(!lastResultData) return;
-            const jsonStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lastResultData, null, 2));
+            if (lastResultMs === null) return;
+            const payload = {
+                seconds: Math.floor(lastResultMs / 1000),
+                milliseconds: lastResultMs,
+                timezone: timezoneSelect.value,
+                timezoneTime: tzTimeEl.innerText,
+                localTime: localTimeEl.innerText,
+                utcTime: utcTimeEl.innerText,
+                iso8601: isoTimeEl.innerText
+            };
+            const jsonStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
             const a = document.createElement('a');
             a.href = jsonStr;
-            a.download = `timestamp_report_${lastResultData.seconds}.json`;
+            a.download = `timestamp_report_${payload.seconds}.json`;
             document.body.appendChild(a);
             a.click();
             a.remove();
             setMsg("✅ 时间报告 JSON 已成功导出");
         };
 
-        // 行内复制
+        // 一键复制
         document.querySelectorAll('.copy-btn-inline').forEach(btn => {
             btn.onclick = async () => {
                 const targetId = btn.getAttribute('data-target');
                 const val = document.getElementById(targetId).innerText;
-                if(!val || val === "-"){ setMsg("⚠️ 暂无内容可复制！", true); return; }
+                if (!val || val === "-") { setMsg("⚠️ 暂无内容可复制！", true); return; }
                 try {
                     await navigator.clipboard.writeText(val);
                     setMsg(`✅ 已复制: ${val}`);
-                } catch(e){
-                    setMsg("❌ 复制失败", true);
+                } catch (e) {
+                    setMsg("❌ 复制失败，请手动复制", true);
                 }
             };
         });

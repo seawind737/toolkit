@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF 转图片（批量 & 水印定制） - 在线工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- PDF.js & JSZip（纯前端解析与打包） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    @layer utilities {
+      .btn {
+        padding: 0.5rem 0.8rem;
+        border-radius: 0.5rem;
+        transition: all 0.2s ease;
+        font-size: 0.875rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        font-weight: 500;
+        user-select: none;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .btn-primary {
+        background-color: var(--primary);
+        color: #ffffff;
+      }
+      .btn-primary:hover:not(:disabled) {
+        opacity: 0.88;
+        transform: translateY(-1px);
+      }
+      .btn-outline {
+        border: 1px solid var(--border);
+        color: var(--text-main);
+        background-color: var(--card);
+      }
+      .btn-outline:hover:not(:disabled) {
+        background-color: var(--sub-bg);
+        border-color: var(--primary);
+      }
+      .text-gradient {
+        background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --sub-bg: #334155;
+      --border: #475569;
+      --text-main: #e2e8f0;
+      --text-sub: #94a3b8;
+      --primary: #10b981;
+      --code-bg: #020617;
+    }
+    :root[data-theme="light"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --sub-bg: #e2e8f0;
+      --border: #cbd5e1;
+      --text-main: #111827;
+      --text-sub: #64748b;
+      --primary: #059669;
+      --code-bg: #f1f5f9;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+
+    .text-sub {
+      color: var(--text-sub);
+    }
+
+    .field-input {
+      background-color: var(--code-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .chip {
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.375rem;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--text-main);
+    }
+
+    .preview-checker {
+      background-image:
+        linear-gradient(45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148, 163, 184, 0.14) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148, 163, 184, 0.14) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="card !rounded-none border-x-0 border-t-0 px-4 py-3 sticky top-0 z-40 backdrop-blur-md bg-opacity-90">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <a href="/toolkit/index.html" class="btn btn-outline !py-1.5 !px-3 text-xs">
+        <i class="fa-solid fa-arrow-left"></i> 返回首页
+      </a>
+      <h1 class="text-lg md:text-xl font-bold flex items-center gap-2">
+        <i class="fa-solid fa-file-pdf text-emerald-500"></i>
+        <span class="text-gradient">PDF 批量转图片 & 水印定制</span>
+      </h1>
+      <button id="themeToggle" class="btn btn-outline !py-1.5 !px-3" title="切换明暗主题">
+        <i id="themeIcon" class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主体（取消左侧 sticky，文件多时整页自然滚动） -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- 左侧：上传与参数配置 -->
+    <aside class="lg:col-span-4 space-y-4">
+      <!-- 上传卡片（支持多文件批量） -->
+      <section class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-emerald-500"></i> 批量上传 PDF
+          </h2>
+          <span id="pdfMeta" class="text-xs text-sub font-mono">0 个文件</span>
+        </div>
+
+        <div id="dropZone" class="border-2 border-dashed border-[var(--border)] rounded-xl p-4 text-center cursor-pointer hover:border-emerald-500 transition-colors bg-[var(--code-bg)]/50">
+          <input type="file" id="pdfInput" accept="application/pdf,.pdf" multiple class="hidden">
+          <i class="fa-regular fa-file-pdf text-2xl text-emerald-500 mb-1.5"></i>
+          <p class="text-xs font-semibold">点击选择或拖拽多个 PDF 至此处</p>
+          <p class="text-[11px] text-sub mt-0.5">支持继续追加文件，全程本地浏览器解析</p>
+        </div>
+
+        <!-- 已加载文件列表（可折叠，避免多文件挤压下方设置） -->
+        <div id="fileListWrap" class="hidden space-y-2 pt-1">
+          <div class="flex items-center justify-between text-[11px] text-sub">
+            <button id="btnToggleFileList" type="button" class="flex items-center gap-1.5 hover:text-[var(--text-main)] cursor-pointer">
+              <i id="fileListArrow" class="fa-solid fa-chevron-down text-[10px]"></i>
+              <span>已加载文件列表</span>
+            </button>
+            <button id="btnClearFiles" type="button" class="text-rose-400 hover:underline cursor-pointer">清空全部</button>
+          </div>
+          <ul id="fileList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></ul>
+        </div>
+
+        <div id="progressWrap" class="hidden space-y-1.5">
+          <div class="flex justify-between text-[11px] text-sub">
+            <span id="progressText" class="truncate max-w-[75%]">正在渲染...</span>
+            <span id="progressPct" class="font-mono">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-[var(--sub-bg)] overflow-hidden">
+            <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 输出设置 -->
+      <section class="card p-4 space-y-3.5">
+        <h2 class="text-sm font-bold flex items-center gap-2 border-b pb-2 border-[var(--border)]">
+          <i class="fa-solid fa-sliders text-emerald-500"></i> 输出与渲染设置
+        </h2>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-sub block mb-1">导出格式</label>
+            <select id="imgFormat" class="field-input">
+              <option value="image/png" selected>PNG（无损/透明）</option>
+              <option value="image/jpeg">JPG（体积更小）</option>
+              <option value="image/webp">WebP（现代高压缩）</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-sub block mb-1">清晰度倍率</label>
+            <select id="renderScale" class="field-input">
+              <option value="1">1× 标准</option>
+              <option value="1.5">1.5× 清晰</option>
+              <option value="2" selected>2× 高清</option>
+              <option value="3">3× 超清</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="qualityRow" class="hidden">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-sub">压缩质量</span>
+            <span id="qualityVal" class="font-mono text-emerald-400">90%</span>
+          </div>
+          <input type="range" id="imgQuality" min="0.3" max="1" step="0.05" value="0.9" class="w-full accent-emerald-500">
+        </div>
+
+        <div>
+          <label class="text-xs text-sub block mb-1">每个 PDF 页码范围（留空为全部）</label>
+          <input type="text" id="pageRange" class="field-input font-mono" placeholder="例如：1-3, 5, 8">
+        </div>
+
+        <button id="btnReRender" class="btn btn-primary w-full" disabled>
+          <i class="fa-solid fa-rotate"></i> 重新渲染全部 PDF
+        </button>
+      </section>
+
+      <!-- 水印配置（紧凑分组 + 快捷胶囊 + 一键重置） -->
+      <section class="card p-4 space-y-3.5">
+        <div class="flex items-center justify-between border-b pb-2 border-[var(--border)]">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <i class="fa-solid fa-stamp text-emerald-500"></i> 水印模式与样式
+          </h2>
+          <button id="btnResetWm" type="button" class="text-[11px] text-sub hover:text-emerald-400 cursor-pointer" title="恢复默认水印样式">
+            <i class="fa-solid fa-arrow-rotate-left"></i> 重置
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 bg-[var(--code-bg)] p-1 rounded-lg border border-[var(--border)]">
+          <button type="button" class="wm-mode-btn btn !py-1.5 !text-xs btn-outline" data-mode="none">无水印</button>
+          <button type="button" class="wm-mode-btn btn !py-1.5 !text-xs btn-primary" data-mode="preset">预设水印</button>
+          <button type="button" class="wm-mode-btn btn !py-1.5 !text-xs btn-outline" data-mode="custom">自定义</button>
+        </div>
+
+        <div id="presetRow" class="space-y-1.5">
+          <label class="text-xs text-sub block">预设模板</label>
+          <select id="presetSelect" class="field-input">
+            <option value="仅供内部查阅">仅供内部查阅</option>
+            <option value="DRAFT · 草稿">DRAFT · 草稿</option>
+            <option value="CONFIDENTIAL · 机密">CONFIDENTIAL · 机密</option>
+            <option value="SAMPLE · 样稿预览">SAMPLE · 样稿预览</option>
+          </select>
+        </div>
+
+        <div id="wmStylePanel" class="space-y-3">
+          <div class="p-3 rounded-lg bg-[var(--code-bg)]/60 border border-[var(--border)] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs text-sub">水印文字</label>
+              <span id="wmActiveBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">预设</span>
+            </div>
+            <input type="text" id="wmText" class="field-input" value="仅供内部查阅" placeholder="输入水印内容">
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="text-[11px] text-sub block mb-1">布局方式</label>
+                <select id="wmLayout" class="field-input !py-1.5 !text-xs">
+                  <option value="tile" selected>全屏斜向平铺</option>
+                  <option value="center">居中单水印</option>
+                  <option value="tl">左上角</option>
+                  <option value="tr">右上角</option>
+                  <option value="bl">左下角</option>
+                  <option value="br">右下角</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[11px] text-sub block mb-1">水印颜色</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="color" id="wmColor" value="#94a3b8" class="field-input !p-0.5 h-[30px] w-11 shrink-0 cursor-pointer">
+                  <div class="flex gap-1">
+                    <button type="button" class="chip !px-1.5" data-color="#94a3b8" title="浅灰">灰</button>
+                    <button type="button" class="chip !px-1.5" data-color="#ef4444" title="警示红">红</button>
+                    <button type="button" class="chip !px-1.5" data-color="#0f172a" title="深黑">黑</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--code-bg)]/60 border border-[var(--border)] space-y-2.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-sub">字号</span>
+                  <span id="wmSizeVal" class="font-mono">32px</span>
+                </div>
+                <input type="range" id="wmSize" min="14" max="96" step="2" value="32" class="w-full accent-emerald-500">
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-sub">透明度</span>
+                  <span id="wmOpacityVal" class="font-mono">22%</span>
+                </div>
+                <input type="range" id="wmOpacity" min="0.05" max="0.85" step="0.03" value="0.22" class="w-full accent-emerald-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-sub">旋转角度</span>
+                  <span id="wmAngleVal" class="font-mono">-30°</span>
+                </div>
+                <input type="range" id="wmAngle" min="-75" max="75" step="5" value="-30" class="w-full accent-emerald-500">
+                <div class="flex gap-1 mt-1">
+                  <button type="button" class="chip" data-angle="-30">-30°</button>
+                  <button type="button" class="chip" data-angle="0">0°</button>
+                  <button type="button" class="chip" data-angle="30">30°</button>
+                </div>
+              </div>
+              <div id="gapWrap">
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-sub">平铺间距</span>
+                  <span id="wmGapVal" class="font-mono">220px</span>
+                </div>
+                <input type="range" id="wmGap" min="110" max="420" step="10" value="220" class="w-full accent-emerald-500">
+                <div class="flex gap-1 mt-1">
+                  <button type="button" class="chip" data-gap="150">密集</button>
+                  <button type="button" class="chip" data-gap="220">适中</button>
+                  <button type="button" class="chip" data-gap="320">稀疏</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button id="btnApplyWatermark" class="btn btn-outline w-full !border-emerald-500/60 text-emerald-400" disabled>
+            <i class="fa-solid fa-wand-magic-sparkles"></i> 刷新水印预览
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右侧：预览与批量操作 -->
+    <section class="lg:col-span-8 card p-4 md:p-6 space-y-5 min-h-[620px]">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3 border-[var(--border)]">
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <i class="fa-solid fa-images text-emerald-500"></i> 页面预览与导出
+          </h2>
+          <span id="selectedInfo" class="text-xs text-sub font-mono">已选 0 / 0 页</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSelectAll" class="btn btn-outline !py-1.5 !px-2.5 text-xs" disabled>全选</button>
+          <button id="btnSelectNone" class="btn btn-outline !py-1.5 !px-2.5 text-xs" disabled>取消全选</button>
+
+          <select id="zipStructure" class="field-input !w-auto !py-1.5 !px-2.5 text-xs" title="ZIP 内部目录组织方式">
+            <option value="folder" selected>按文件名建文件夹</option>
+            <option value="flat">全部放在同一文件夹</option>
+          </select>
+
+          <button id="btnDownloadZip" class="btn btn-primary !py-1.5 !px-3 text-xs" disabled>
+            <i class="fa-solid fa-file-zipper"></i> 打包下载 ZIP
+          </button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="py-24 text-center text-sub space-y-2">
+        <i class="fa-regular fa-folder-open text-4xl opacity-40"></i>
+        <p class="text-sm font-medium">尚未加载 PDF 文件</p>
+        <p class="text-xs">支持一次上传多个 PDF，点击任意页面图片即可全屏放大预览</p>
+      </div>
+
+      <div id="pagesGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 hidden"></div>
+    </section>
+  </main>
+
+  <!-- 大图灯箱预览 Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-900/90 border-b border-slate-700/80 text-slate-100">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="lbTitle" class="text-sm font-semibold truncate">预览</span>
+        <span id="lbIndex" class="text-xs text-slate-400 font-mono shrink-0">0 / 0</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="lbZoomOut" class="btn btn-outline !py-1 !px-2.5 !bg-slate-800 !border-slate-600 !text-slate-100 text-xs" title="缩小">
+          <i class="fa-solid fa-magnifying-glass-minus"></i>
+        </button>
+        <span id="lbZoomVal" class="text-xs font-mono w-12 text-center">100%</span>
+        <button id="lbZoomIn" class="btn btn-outline !py-1 !px-2.5 !bg-slate-800 !border-slate-600 !text-slate-100 text-xs" title="放大">
+          <i class="fa-solid fa-magnifying-glass-plus"></i>
+        </button>
+        <button id="lbZoomReset" class="btn btn-outline !py-1 !px-2.5 !bg-slate-800 !border-slate-600 !text-slate-100 text-xs" title="适应/重置">
+          1:1
+        </button>
+        <button id="lbDownload" class="btn btn-primary !py-1 !px-3 text-xs ml-1">
+          <i class="fa-solid fa-download"></i> 下载此页
+        </button>
+        <button id="lbClose" class="btn btn-outline !py-1 !px-2.5 !bg-slate-800 !border-slate-600 !text-slate-100 text-xs ml-1" title="关闭 (Esc)">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="lbStage" class="flex-1 overflow-auto flex items-center justify-center p-6 relative">
+      <button id="lbPrev" class="fixed left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-emerald-600 text-white border border-slate-600 flex items-center justify-center transition-colors z-10 cursor-pointer" title="上一页 (←)">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      <img id="lbImg" class="max-w-full max-h-full object-contain rounded shadow-2xl transition-transform duration-150 select-none" alt="大图预览">
+      <button id="lbNext" class="fixed right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-emerald-600 text-white border border-slate-600 flex items-center justify-center transition-colors z-10 cursor-pointer" title="下一页 (→)">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs shadow-xl border border-emerald-500/40 hidden"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // 主题持久化
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('toolTheme', t);
+      themeIcon.className = t === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    }
+    applyTheme(localStorage.getItem('toolTheme') || 'dark');
+    themeToggle.addEventListener('click', () => {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    // 状态
+    let pdfEntries = [];
+    let nextFileId = 1;
+    let renderedPages = [];
+    let watermarkMode = 'preset';
+    let customDraftText = '';
+    let wmDebounceTimer = null;
+    let fileListCollapsed = false;
+
+    // 灯箱状态
+    let lbCurrentIdx = -1;
+    let lbScale = 1;
+
+    // DOM 引用
+    const dropZone = document.getElementById('dropZone');
+    const pdfInput = document.getElementById('pdfInput');
+    const pdfMeta = document.getElementById('pdfMeta');
+    const fileListWrap = document.getElementById('fileListWrap');
+    const btnToggleFileList = document.getElementById('btnToggleFileList');
+    const fileListArrow = document.getElementById('fileListArrow');
+    const fileList = document.getElementById('fileList');
+    const btnClearFiles = document.getElementById('btnClearFiles');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressText = document.getElementById('progressText');
+    const progressPct = document.getElementById('progressPct');
+    const progressBar = document.getElementById('progressBar');
+
+    const imgFormat = document.getElementById('imgFormat');
+    const renderScale = document.getElementById('renderScale');
+    const qualityRow = document.getElementById('qualityRow');
+    const imgQuality = document.getElementById('imgQuality');
+    const qualityVal = document.getElementById('qualityVal');
+    const pageRange = document.getElementById('pageRange');
+    const btnReRender = document.getElementById('btnReRender');
+
+    const presetRow = document.getElementById('presetRow');
+    const presetSelect = document.getElementById('presetSelect');
+    const wmStylePanel = document.getElementById('wmStylePanel');
+    const wmActiveBadge = document.getElementById('wmActiveBadge');
+    const wmText = document.getElementById('wmText');
+    const wmLayout = document.getElementById('wmLayout');
+    const wmColor = document.getElementById('wmColor');
+    const wmSize = document.getElementById('wmSize');
+    const wmOpacity = document.getElementById('wmOpacity');
+    const wmAngle = document.getElementById('wmAngle');
+    const wmGap = document.getElementById('wmGap');
+    const gapWrap = document.getElementById('gapWrap');
+    const btnApplyWatermark = document.getElementById('btnApplyWatermark');
+    const btnResetWm = document.getElementById('btnResetWm');
+
+    const emptyState = document.getElementById('emptyState');
+    const pagesGrid = document.getElementById('pagesGrid');
+    const selectedInfo = document.getElementById('selectedInfo');
+    const btnSelectAll = document.getElementById('btnSelectAll');
+    const btnSelectNone = document.getElementById('btnSelectNone');
+    const zipStructure = document.getElementById('zipStructure');
+    const btnDownloadZip = document.getElementById('btnDownloadZip');
+
+    const lightbox = document.getElementById('lightbox');
+    const lbTitle = document.getElementById('lbTitle');
+    const lbIndex = document.getElementById('lbIndex');
+    const lbImg = document.getElementById('lbImg');
+    const lbStage = document.getElementById('lbStage');
+    const lbZoomVal = document.getElementById('lbZoomVal');
+    const lbZoomIn = document.getElementById('lbZoomIn');
+    const lbZoomOut = document.getElementById('lbZoomOut');
+    const lbZoomReset = document.getElementById('lbZoomReset');
+    const lbPrev = document.getElementById('lbPrev');
+    const lbNext = document.getElementById('lbNext');
+    const lbClose = document.getElementById('lbClose');
+    const lbDownload = document.getElementById('lbDownload');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function sanitizeName(name) {
+      return (name || 'document').replace(/[\\/:*?"<>|]/g, '_').trim() || 'document';
+    }
+
+    btnToggleFileList.addEventListener('click', () => {
+      fileListCollapsed = !fileListCollapsed;
+      fileList.classList.toggle('hidden', fileListCollapsed);
+      fileListArrow.className = fileListCollapsed
+        ? 'fa-solid fa-chevron-right text-[10px]'
+        : 'fa-solid fa-chevron-down text-[10px]';
+    });
+
+    function setWatermarkMode(mode) {
+      if (watermarkMode === 'custom' && mode !== 'custom') {
+        customDraftText = wmText.value;
+      }
+      watermarkMode = mode;
+
+      document.querySelectorAll('.wm-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle('btn-primary', active);
+        btn.classList.toggle('btn-outline', !active);
+      });
+
+      presetRow.classList.toggle('hidden', mode !== 'preset');
+      wmStylePanel.classList.toggle('hidden', mode === 'none');
+      wmText.readOnly = mode === 'preset';
+      wmActiveBadge.textContent = mode === 'custom' ? '自定义' : '预设';
+
+      if (mode === 'preset') {
+        wmText.value = presetSelect.value;
+      } else if (mode === 'custom') {
+        wmText.value = customDraftText || wmText.value;
+      }
+      scheduleWatermarkRefresh();
+    }
+
+    document.querySelectorAll('.wm-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setWatermarkMode(btn.dataset.mode));
+    });
+
+    presetSelect.addEventListener('change', () => {
+      if (watermarkMode === 'preset') {
+        wmText.value = presetSelect.value;
+        scheduleWatermarkRefresh();
+      }
+    });
+
+    // 快捷胶囊
+    document.querySelectorAll('.chip[data-color]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        wmColor.value = chip.dataset.color;
+        scheduleWatermarkRefresh();
+      });
+    });
+    document.querySelectorAll('.chip[data-angle]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        wmAngle.value = chip.dataset.angle;
+        syncSliderLabels();
+        scheduleWatermarkRefresh();
+      });
+    });
+    document.querySelectorAll('.chip[data-gap]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        wmGap.value = chip.dataset.gap;
+        syncSliderLabels();
+        scheduleWatermarkRefresh();
+      });
+    });
+
+    btnResetWm.addEventListener('click', () => {
+      presetSelect.selectedIndex = 0;
+      customDraftText = '';
+      wmText.value = presetSelect.value;
+      wmLayout.value = 'tile';
+      wmColor.value = '#94a3b8';
+      wmSize.value = '32';
+      wmOpacity.value = '0.22';
+      wmAngle.value = '-30';
+      wmGap.value = '220';
+      setWatermarkMode('preset');
+      syncSliderLabels();
+      showToast('已重置水印样式');
+    });
+
+    function syncSliderLabels() {
+      qualityVal.textContent = `${Math.round(parseFloat(imgQuality.value) * 100)}%`;
+      wmSizeVal.textContent = `${wmSize.value}px`;
+      wmOpacityVal.textContent = `${Math.round(parseFloat(wmOpacity.value) * 100)}%`;
+      wmAngleVal.textContent = `${wmAngle.value}°`;
+      wmGapVal.textContent = `${wmGap.value}px`;
+      gapWrap.classList.toggle('hidden', wmLayout.value !== 'tile');
+    }
+
+    function updateQualityVisibility() {
+      qualityRow.classList.toggle('hidden', imgFormat.value === 'image/png');
+    }
+
+    imgFormat.addEventListener('change', () => {
+      updateQualityVisibility();
+      scheduleWatermarkRefresh();
+    });
+
+    [imgQuality, wmText, wmLayout, wmColor, wmSize, wmOpacity, wmAngle, wmGap].forEach(el => {
+      el.addEventListener('input', () => {
+        syncSliderLabels();
+        scheduleWatermarkRefresh();
+      });
+      el.addEventListener('change', () => {
+        syncSliderLabels();
+        scheduleWatermarkRefresh();
+      });
+    });
+
+    function scheduleWatermarkRefresh() {
+      if (!renderedPages.length) return;
+      clearTimeout(wmDebounceTimer);
+      wmDebounceTimer = setTimeout(refreshAllPreviews, 120);
+    }
+
+    btnApplyWatermark.addEventListener('click', refreshAllPreviews);
+
+    // 批量上传交互
+    dropZone.addEventListener('click', () => pdfInput.click());
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('border-emerald-500');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-emerald-500'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('border-emerald-500');
+      if (e.dataTransfer.files?.length) loadPdfFiles(e.dataTransfer.files);
+    });
+    pdfInput.addEventListener('change', e => {
+      if (e.target.files?.length) loadPdfFiles(e.target.files);
+      pdfInput.value = '';
+    });
+
+    async function loadPdfFiles(fileListInput) {
+      const files = Array.from(fileListInput).filter(
+        f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (!files.length) {
+        showToast('未检测到有效的 PDF 文件');
+        return;
+      }
+
+      let addedCount = 0;
+      for (const file of files) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+          const baseName = sanitizeName(file.name.replace(/\.pdf$/i, ''));
+          pdfEntries.push({
+            id: nextFileId++,
+            name: file.name,
+            baseName,
+            numPages: pdfDoc.numPages,
+            pdfDoc
+          });
+          addedCount++;
+        } catch (err) {
+          showToast(`解析失败: ${file.name}`);
+        }
+      }
+
+      if (addedCount > 0) {
+        renderFileListUI();
+        await renderAllPdfs();
+      }
+    }
+
+    function renderFileListUI() {
+      const totalPages = pdfEntries.reduce((sum, e) => sum + e.numPages, 0);
+      pdfMeta.textContent = pdfEntries.length
+        ? `${pdfEntries.length} 个文件 · ${totalPages} 页`
+        : '0 个文件';
+
+      fileListWrap.classList.toggle('hidden', pdfEntries.length === 0);
+      btnReRender.disabled = pdfEntries.length === 0;
+      btnApplyWatermark.disabled = pdfEntries.length === 0;
+
+      fileList.innerHTML = '';
+      pdfEntries.forEach(entry => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--code-bg)] border border-[var(--border)] text-xs';
+        li.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-regular fa-file-pdf text-emerald-500 shrink-0"></i>
+            <span class="truncate" title="${entry.name}">${entry.name}</span>
+            <span class="text-[10px] text-sub font-mono shrink-0">${entry.numPages}页</span>
+          </div>
+          <button type="button" class="text-slate-400 hover:text-rose-400 shrink-0 cursor-pointer" title="移除此文件">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        `;
+        li.querySelector('button').addEventListener('click', async () => {
+          pdfEntries = pdfEntries.filter(e => e.id !== entry.id);
+          renderFileListUI();
+          if (pdfEntries.length) {
+            await renderAllPdfs();
+          } else {
+            resetRenderedState();
+          }
+        });
+        fileList.appendChild(li);
+      });
+    }
+
+    function resetRenderedState() {
+      renderedPages = [];
+      pagesGrid.innerHTML = '';
+      pagesGrid.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      progressWrap.classList.add('hidden');
+      btnSelectAll.disabled = true;
+      btnSelectNone.disabled = true;
+      btnDownloadZip.disabled = true;
+      updateSelectionSummary();
+    }
+
+    btnClearFiles.addEventListener('click', () => {
+      pdfEntries = [];
+      renderFileListUI();
+      resetRenderedState();
+      showToast('已清空所有 PDF 文件');
+    });
+
+    function parsePageRange(raw, total) {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+      }
+      const set = new Set();
+      trimmed.split(/[,，]/).forEach(part => {
+        const p = part.trim();
+        if (!p) return;
+        if (p.includes('-')) {
+          const [a, b] = p.split('-').map(Number);
+          if (!Number.isNaN(a) && !Number.isNaN(b)) {
+            const start = Math.max(1, Math.min(a, b));
+            const end = Math.min(total, Math.max(a, b));
+            for (let n = start; n <= end; n++) set.add(n);
+          }
+        } else {
+          const n = Number(p);
+          if (!Number.isNaN(n) && n >= 1 && n <= total) set.add(n);
+        }
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function drawWatermark(ctx, width, height) {
+      if (watermarkMode === 'none') return;
+      const text = (watermarkMode === 'preset' ? presetSelect.value : wmText.value).trim();
+      if (!text) return;
+
+      const size = Math.max(12, Number(wmSize.value) * Math.max(0.7, Math.min(2.2, width / 1200)));
+      const opacity = Number(wmOpacity.value);
+      const angleRad = (Number(wmAngle.value) * Math.PI) / 180;
+      const layout = wmLayout.value;
+
+      ctx.save();
+      ctx.font = `600 ${Math.round(size)}px Inter, "PingFang SC", "Microsoft YaHei", sans-serif`;
+      ctx.fillStyle = hexToRgba(wmColor.value, opacity);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (layout === 'tile') {
+        const gap = Math.max(90, Number(wmGap.value) * Math.max(0.7, Math.min(2.2, width / 1200)));
+        const diag = Math.hypot(width, height);
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(angleRad);
+        for (let y = -diag; y <= diag; y += gap) {
+          for (let x = -diag; x <= diag; x += gap * 1.35) {
+            ctx.fillText(text, x, y);
+          }
+        }
+      } else {
+        const pad = Math.max(36, size * 1.4);
+        const posMap = {
+          center: [width / 2, height / 2],
+          tl: [pad + ctx.measureText(text).width / 2, pad],
+          tr: [width - pad - ctx.measureText(text).width / 2, pad],
+          bl: [pad + ctx.measureText(text).width / 2, height - pad],
+          br: [width - pad - ctx.measureText(text).width / 2, height - pad]
+        };
+        const [x, y] = posMap[layout] || posMap.center;
+        ctx.translate(x, y);
+        ctx.rotate(angleRad);
+        ctx.fillText(text, 0, 0);
+      }
+      ctx.restore();
+    }
+
+    function buildOutputCanvas(pageObj) {
+      const out = document.createElement('canvas');
+      out.width = pageObj.baseCanvas.width;
+      out.height = pageObj.baseCanvas.height;
+      const ctx = out.getContext('2d');
+
+      if (imgFormat.value === 'image/jpeg') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+      }
+      ctx.drawImage(pageObj.baseCanvas, 0, 0);
+      drawWatermark(ctx, out.width, out.height);
+      return out;
+    }
+
+    function getExtByMime(mime) {
+      if (mime === 'image/jpeg') return 'jpg';
+      if (mime === 'image/webp') return 'webp';
+      return 'png';
+    }
+
+    function refreshPageCard(pageObj) {
+      const outCanvas = buildOutputCanvas(pageObj);
+      const mime = imgFormat.value;
+      const quality = Number(imgQuality.value);
+      const dataUrl = mime === 'image/png' ? outCanvas.toDataURL(mime) : outCanvas.toDataURL(mime, quality);
+      pageObj.dataUrl = dataUrl;
+      pageObj.imgEl.src = dataUrl;
+      pageObj.infoEl.textContent = `${outCanvas.width}×${outCanvas.height} · ${getExtByMime(mime).toUpperCase()}`;
+    }
+
+    function refreshAllPreviews() {
+      renderedPages.forEach(refreshPageCard);
+      if (lbCurrentIdx >= 0 && renderedPages[lbCurrentIdx]) {
+        lbImg.src = renderedPages[lbCurrentIdx].dataUrl;
+      }
+      updateSelectionSummary();
+    }
+
+    async function renderAllPdfs() {
+      if (!pdfEntries.length) return;
+
+      const tasks = [];
+      pdfEntries.forEach(entry => {
+        const targets = parsePageRange(pageRange.value, entry.numPages);
+        targets.forEach(pageNum => tasks.push({ entry, pageNum }));
+      });
+
+      if (!tasks.length) {
+        showToast('页码范围无效，请重新输入');
+        return;
+      }
+
+      renderedPages = [];
+      pagesGrid.innerHTML = '';
+      emptyState.classList.add('hidden');
+      pagesGrid.classList.remove('hidden');
+      progressWrap.classList.remove('hidden');
+
+      const scale = Number(renderScale.value);
+
+      for (let i = 0; i < tasks.length; i++) {
+        const { entry, pageNum } = tasks[i];
+        progressText.textContent = `渲染 ${entry.name} · 第 ${pageNum} 页`;
+        const pct = Math.round(((i + 1) / tasks.length) * 100);
+        progressPct.textContent = `${pct}%`;
+        progressBar.style.width = `${pct}%`;
+
+        const page = await entry.pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+        const baseCanvas = document.createElement('canvas');
+        baseCanvas.width = Math.round(viewport.width);
+        baseCanvas.height = Math.round(viewport.height);
+        await page.render({ canvasContext: baseCanvas.getContext('2d'), viewport }).promise;
+
+        const card = document.createElement('article');
+        card.className = 'card p-3 space-y-2.5 flex flex-col justify-between';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between gap-2 text-xs';
+        const cbWrap = document.createElement('label');
+        cbWrap.className = 'flex items-center gap-2 cursor-pointer font-semibold min-w-0';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = true;
+        cb.className = 'accent-emerald-500 cursor-pointer shrink-0';
+        const labelText = document.createElement('span');
+        labelText.className = 'truncate';
+        labelText.title = `${entry.name} - 第 ${pageNum} 页`;
+        labelText.textContent = pdfEntries.length > 1
+          ? `${entry.baseName} · P${pageNum}`
+          : `第 ${pageNum} 页`;
+        cbWrap.append(cb, labelText);
+
+        const infoEl = document.createElement('span');
+        infoEl.className = 'text-[10px] text-sub font-mono shrink-0';
+        top.append(cbWrap, infoEl);
+
+        const imgBox = document.createElement('div');
+        imgBox.className = 'group preview-checker rounded-lg overflow-hidden border border-[var(--border)] aspect-[3/4] flex items-center justify-center bg-[var(--code-bg)] relative cursor-zoom-in';
+        const imgEl = document.createElement('img');
+        imgEl.className = 'max-w-full max-h-full object-contain';
+        const zoomHint = document.createElement('div');
+        zoomHint.className = 'absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs gap-1.5 pointer-events-none';
+        zoomHint.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus"></i> 点击放大预览';
+        imgBox.append(imgEl, zoomHint);
+
+        const actionRow = document.createElement('div');
+        actionRow.className = 'grid grid-cols-2 gap-2';
+        const btnPreview = document.createElement('button');
+        btnPreview.className = 'btn btn-outline !py-1.5 text-xs';
+        btnPreview.innerHTML = '<i class="fa-solid fa-expand"></i> 放大';
+        const btnSingle = document.createElement('button');
+        btnSingle.className = 'btn btn-outline !py-1.5 text-xs hover:!border-emerald-500';
+        btnSingle.innerHTML = '<i class="fa-solid fa-download"></i> 下载';
+        actionRow.append(btnPreview, btnSingle);
+
+        card.append(top, imgBox, actionRow);
+        pagesGrid.appendChild(card);
+
+        const idx = renderedPages.length;
+        const pageObj = {
+          fileId: entry.id,
+          fileName: entry.name,
+          baseName: entry.baseName,
+          pageNum,
+          baseCanvas,
+          selected: true,
+          cardEl: card,
+          imgEl,
+          infoEl,
+          dataUrl: ''
+        };
+
+        cb.addEventListener('change', () => {
+          pageObj.selected = cb.checked;
+          updateSelectionSummary();
+        });
+        imgBox.addEventListener('click', () => openLightbox(idx));
+        btnPreview.addEventListener('click', () => openLightbox(idx));
+        btnSingle.addEventListener('click', () => downloadSinglePage(pageObj));
+
+        renderedPages.push(pageObj);
+        refreshPageCard(pageObj);
+      }
+
+      btnSelectAll.disabled = false;
+      btnSelectNone.disabled = false;
+      btnDownloadZip.disabled = false;
+      updateSelectionSummary();
+      showToast(`已完成 ${pdfEntries.length} 个文件、共 ${tasks.length} 页渲染`);
+    }
+
+    // 灯箱预览逻辑
+    function openLightbox(idx) {
+      if (!renderedPages[idx]) return;
+      lbCurrentIdx = idx;
+      lbScale = 1;
+      updateLightboxContent();
+      lightbox.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.classList.add('hidden');
+      document.body.style.overflow = '';
+      lbCurrentIdx = -1;
+    }
+
+    function updateLightboxContent() {
+      const p = renderedPages[lbCurrentIdx];
+      if (!p) return;
+      lbTitle.textContent = `${p.fileName} — 第 ${p.pageNum} 页`;
+      lbIndex.textContent = `${lbCurrentIdx + 1} / ${renderedPages.length}`;
+      lbImg.src = p.dataUrl;
+      applyLightboxZoom();
+      lbPrev.disabled = lbCurrentIdx <= 0;
+      lbNext.disabled = lbCurrentIdx >= renderedPages.length - 1;
+    }
+
+    function applyLightboxZoom() {
+      lbImg.style.transform = `scale(${lbScale})`;
+      lbZoomVal.textContent = `${Math.round(lbScale * 100)}%`;
+    }
+
+    lbClose.addEventListener('click', closeLightbox);
+    lbPrev.addEventListener('click', () => {
+      if (lbCurrentIdx > 0) {
+        lbCurrentIdx--;
+        lbScale = 1;
+        updateLightboxContent();
+      }
+    });
+    lbNext.addEventListener('click', () => {
+      if (lbCurrentIdx < renderedPages.length - 1) {
+        lbCurrentIdx++;
+        lbScale = 1;
+        updateLightboxContent();
+      }
+    });
+    lbZoomIn.addEventListener('click', () => {
+      lbScale = Math.min(4, +(lbScale + 0.25).toFixed(2));
+      applyLightboxZoom();
+    });
+    lbZoomOut.addEventListener('click', () => {
+      lbScale = Math.max(0.25, +(lbScale - 0.25).toFixed(2));
+      applyLightboxZoom();
+    });
+    lbZoomReset.addEventListener('click', () => {
+      lbScale = 1;
+      applyLightboxZoom();
+    });
+    lbDownload.addEventListener('click', () => {
+      if (lbCurrentIdx >= 0 && renderedPages[lbCurrentIdx]) {
+        downloadSinglePage(renderedPages[lbCurrentIdx]);
+      }
+    });
+    lbStage.addEventListener('click', e => {
+      if (e.target === lbStage) closeLightbox();
+    });
+    lbStage.addEventListener('wheel', e => {
+      if (lightbox.classList.contains('hidden')) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      lbScale = Math.min(4, Math.max(0.25, +(lbScale + delta).toFixed(2)));
+      applyLightboxZoom();
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (lightbox.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft' && lbCurrentIdx > 0) {
+        lbCurrentIdx--;
+        lbScale = 1;
+        updateLightboxContent();
+      } else if (e.key === 'ArrowRight' && lbCurrentIdx < renderedPages.length - 1) {
+        lbCurrentIdx++;
+        lbScale = 1;
+        updateLightboxContent();
+      }
+    });
+
+    function updateSelectionSummary() {
+      const selectedCount = renderedPages.filter(p => p.selected).length;
+      selectedInfo.textContent = `已选 ${selectedCount} / ${renderedPages.length} 页`;
+      btnDownloadZip.disabled = selectedCount === 0;
+    }
+
+    function canvasToBlob(canvas, mime, quality) {
+      return new Promise(resolve => {
+        if (mime === 'image/png') canvas.toBlob(resolve, mime);
+        else canvas.toBlob(resolve, mime, quality);
+      });
+    }
+
+    async function downloadSinglePage(pageObj) {
+      const outCanvas = buildOutputCanvas(pageObj);
+      const mime = imgFormat.value;
+      const ext = getExtByMime(mime);
+      const blob = await canvasToBlob(outCanvas, mime, Number(imgQuality.value));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${pageObj.baseName}_p${String(pageObj.pageNum).padStart(2, '0')}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    btnReRender.addEventListener('click', renderAllPdfs);
+
+    btnSelectAll.addEventListener('click', () => {
+      renderedPages.forEach(p => {
+        p.selected = true;
+        const cb = p.cardEl.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = true;
+      });
+      updateSelectionSummary();
+    });
+
+    btnSelectNone.addEventListener('click', () => {
+      renderedPages.forEach(p => {
+        p.selected = false;
+        const cb = p.cardEl.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = false;
+      });
+      updateSelectionSummary();
+    });
+
+    btnDownloadZip.addEventListener('click', async () => {
+      const targets = renderedPages.filter(p => p.selected);
+      if (!targets.length) return;
+
+      btnDownloadZip.disabled = true;
+      const mime = imgFormat.value;
+      const ext = getExtByMime(mime);
+      const structure = zipStructure.value; // 'folder' | 'flat'
+      const zip = new JSZip();
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const flatFolderName = `pdf_images_${stamp}`;
+
+      try {
+        for (const p of targets) {
+          const outCanvas = buildOutputCanvas(p);
+          const blob = await canvasToBlob(outCanvas, mime, Number(imgQuality.value));
+          const fileName = `${p.baseName}_p${String(p.pageNum).padStart(2, '0')}.${ext}`;
+
+          if (structure === 'folder') {
+            zip.folder(p.baseName).file(fileName, blob);
+          } else {
+            zip.folder(flatFolderName).file(fileName, blob);
+          }
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        const zipTitle = pdfEntries.length > 1
+          ? `pdf_batch_${pdfEntries.length}files`
+          : pdfEntries[0].baseName;
+        a.href = url;
+        a.download = `${zipTitle}_${watermarkMode}_${structure}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(
+          structure === 'folder'
+            ? `已按文件名分文件夹打包 ${targets.length} 张图片`
+            : `已合并放入 ${flatFolderName} 打包 ${targets.length} 张图片`
+        );
+      } finally {
+        updateSelectionSummary();
+      }
+    });
+
+    updateQualityVisibility();
+    syncSliderLabels();
+  </script>
+</body>
+</html>
